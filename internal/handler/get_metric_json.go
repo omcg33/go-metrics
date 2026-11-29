@@ -10,7 +10,7 @@ import (
 
 func (controller *Controller) GetMetricJSON(res http.ResponseWriter, req *http.Request) {
 	var buf bytes.Buffer
-	var data models.Metrics
+	var data models.Metric
 
 	_, err := buf.ReadFrom(req.Body)
 
@@ -43,7 +43,7 @@ func (controller *Controller) GetMetricJSON(res http.ResponseWriter, req *http.R
 			return
 		}
 
-		jsonData, err := json.Marshal(models.Metrics{
+		jsonData, err := json.Marshal(models.Metric{
 			ID:    data.ID,
 			MType: data.MType,
 			Value: &value,
@@ -65,7 +65,7 @@ func (controller *Controller) GetMetricJSON(res http.ResponseWriter, req *http.R
 			return
 		}
 
-		jsonData, err := json.Marshal(models.Metrics{
+		jsonData, err := json.Marshal(models.Metric{
 			ID:    data.ID,
 			MType: data.MType,
 			Delta: &value,

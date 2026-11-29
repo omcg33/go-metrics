@@ -7,6 +7,7 @@ import (
 	_ "github.com/jackc/pgx/v5/stdlib"
 	logs "github.com/omcg33/go-metrics/internal/logger"
 	"github.com/omcg33/go-metrics/internal/migrations"
+	models "github.com/omcg33/go-metrics/internal/model"
 )
 
 var _ MetricsRepository = (*MetricsPostgressRepository)(nil)
@@ -41,11 +42,78 @@ func NewMetricsPostgressRepository(config MetricsPostgressRepositoryConfig, logg
 	return storage, nil
 }
 
-// shortcut: rows are not stored yet, replace before relying on DATABASE_DSN for metrics
-func (s *MetricsPostgressRepository) UpdateGauge(string, float64) error { return nil }
-func (s *MetricsPostgressRepository) UpdateCounter(string, int64) error { return nil }
-func (s *MetricsPostgressRepository) Gauges() map[string]float64        { return map[string]float64{} }
-func (s *MetricsPostgressRepository) Counters() map[string]int64        { return map[string]int64{} }
+func (r *MetricsPostgressRepository) UpdateGauge(name string, value float64) error {
+	_, err := r.db.Exec("INSERT INTO metrics (id, mtype, value) VALUES ($1, $2, $3)", name, models.Gauge, value)
+	if err != nil {
+		return err
+	}
 
-func (s *MetricsPostgressRepository) Ping(ctx context.Context) error { return s.db.PingContext(ctx) }
-func (s *MetricsPostgressRepository) Close() error                   { return s.db.Close() }
+	return nil
+}
+func (r *MetricsPostgressRepository) UpdateCounter(name string, value int64) error {
+	_, err := r.db.Exec("INSERT INTO metrics (id, mtype, delta) VALUES ($1, $2, $3)", name, models.Counter, value)
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+func (r *MetricsPostgressRepository) Gauges() (map[string]float64, error) {
+	rows, err := r.db.Query("SELECT id, value FROM metrics WHERE mtype = $1", models.Gauge)
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	metrics := make(map[string]float64)
+
+	for rows.Next() {
+		var name string
+		var value float64
+
+		if err := rows.Scan(&name, &value); err != nil {
+			return nil, err
+		}
+
+		metrics[name] = value
+	}
+
+	if err = rows.Err(); err != nil {
+		return metrics, err
+	}
+
+	return metrics, nil
+}
+func (r *MetricsPostgressRepository) Counters() (map[string]int64, error) {
+	rows, err := r.db.Query("SELECT id, delta FROM metrics WHERE mtype = $1", models.Counter)
+
+	if err != nil {
+		return nil, err
+	}
+
+	defer rows.Close()
+
+	metrics := make(map[string]int64)
+
+	for rows.Next() {
+		var name string
+		var value int64
+
+		if err := rows.Scan(&name, &value); err != nil {
+			return nil, err
+		}
+
+		metrics[name] = value
+	}
+
+	if err = rows.Err(); err != nil {
+		return metrics, err
+	}
+
+	return metrics, nil
+}
+
+func (r *MetricsPostgressRepository) Ping(ctx context.Context) error { return r.db.PingContext(ctx) }
+func (r *MetricsPostgressRepository) Close() error                   { return r.db.Close() }

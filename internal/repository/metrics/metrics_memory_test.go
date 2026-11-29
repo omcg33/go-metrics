@@ -16,18 +16,24 @@ func TestNewMemStorage_NotNil(t *testing.T) {
 }
 
 func TestNewMemStorage_GaugesEmpty(t *testing.T) {
-	assert.Empty(t, newMemRepo().Gauges())
+	gauges, err := newMemRepo().Gauges()
+	assert.NoError(t, err)
+	assert.Empty(t, gauges)
 }
 
 func TestNewMemStorage_CountersEmpty(t *testing.T) {
-	assert.Empty(t, newMemRepo().Counters())
+	counters, err := newMemRepo().Counters()
+	assert.NoError(t, err)
+	assert.Empty(t, counters)
 }
 
 func TestUpdateGauge_SetsValue(t *testing.T) {
 	s := newMemRepo()
 	s.UpdateGauge("Alloc", 1.5)
 
-	assert.Equal(t, 1.5, s.Gauges()["Alloc"])
+	gauges, err := s.Gauges()
+	assert.NoError(t, err)
+	assert.Equal(t, 1.5, gauges["Alloc"])
 }
 
 func TestUpdateGauge_OverwritesValue(t *testing.T) {
@@ -35,14 +41,18 @@ func TestUpdateGauge_OverwritesValue(t *testing.T) {
 	s.UpdateGauge("Alloc", 1.5)
 	s.UpdateGauge("Alloc", 2.5)
 
-	assert.Equal(t, 2.5, s.Gauges()["Alloc"])
+	gauges, err := s.Gauges()
+	assert.NoError(t, err)
+	assert.Equal(t, 2.5, gauges["Alloc"])
 }
 
 func TestUpdateCounter_AddsDelta(t *testing.T) {
 	s := newMemRepo()
 	s.UpdateCounter("PollCount", 10)
 
-	assert.Equal(t, int64(10), s.Counters()["PollCount"])
+	counters, err := s.Counters()
+	assert.NoError(t, err)
+	assert.Equal(t, int64(10), counters["PollCount"])
 }
 
 func TestUpdateCounter_Increments(t *testing.T) {
@@ -50,7 +60,9 @@ func TestUpdateCounter_Increments(t *testing.T) {
 	s.UpdateCounter("PollCount", 10)
 	s.UpdateCounter("PollCount", 5)
 
-	assert.Equal(t, int64(15), s.Counters()["PollCount"])
+	counters, err := s.Counters()
+	assert.NoError(t, err)
+	assert.Equal(t, int64(15), counters["PollCount"])
 }
 
 func TestGauges_ReturnsAll(t *testing.T) {
@@ -58,7 +70,9 @@ func TestGauges_ReturnsAll(t *testing.T) {
 	s.UpdateGauge("Alloc", 1)
 	s.UpdateGauge("Sys", 2)
 
-	assert.Equal(t, map[string]float64{"Alloc": 1, "Sys": 2}, s.Gauges())
+	gauges, err := s.Gauges()
+	assert.NoError(t, err)
+	assert.Equal(t, map[string]float64{"Alloc": 1, "Sys": 2}, gauges)
 }
 
 func TestCounters_ReturnsAll(t *testing.T) {
@@ -66,5 +80,7 @@ func TestCounters_ReturnsAll(t *testing.T) {
 	s.UpdateCounter("PollCount", 1)
 	s.UpdateCounter("Custom", 2)
 
-	assert.Equal(t, map[string]int64{"PollCount": 1, "Custom": 2}, s.Counters())
+	counters, err := s.Counters()
+	assert.NoError(t, err)
+	assert.Equal(t, map[string]int64{"PollCount": 1, "Custom": 2}, counters)
 }

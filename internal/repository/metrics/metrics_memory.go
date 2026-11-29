@@ -26,32 +26,32 @@ func NewMetricsMemoryRepository(logger *logs.Logger) *MetricsMemoryRepository {
 	}
 }
 
-func (s *MetricsMemoryRepository) UpdateGauge(name string, value float64) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.gauges[name] = value
+func (r *MetricsMemoryRepository) UpdateGauge(name string, value float64) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.gauges[name] = value
 	return nil
 }
 
-func (s *MetricsMemoryRepository) UpdateCounter(name string, delta int64) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	s.counters[name] += delta
+func (r *MetricsMemoryRepository) UpdateCounter(name string, delta int64) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.counters[name] += delta
 	return nil
 }
 
-func (s *MetricsMemoryRepository) Gauges() map[string]float64 {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return maps.Clone(s.gauges)
+func (r *MetricsMemoryRepository) Gauges() (map[string]float64, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return maps.Clone(r.gauges), nil
 }
 
-func (s *MetricsMemoryRepository) Counters() map[string]int64 {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	return maps.Clone(s.counters)
+func (r *MetricsMemoryRepository) Counters() (map[string]int64, error) {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return maps.Clone(r.counters), nil
 }
 
-func (s *MetricsMemoryRepository) Close() error {
+func (r *MetricsMemoryRepository) Close() error {
 	return nil
 }

@@ -89,7 +89,7 @@ func (_c *MockMetricsRepository_Close_Call) RunAndReturn(run func() error) *Mock
 }
 
 // Counters provides a mock function for the type MockMetricsRepository
-func (_mock *MockMetricsRepository) Counters() map[string]int64 {
+func (_mock *MockMetricsRepository) Counters() (map[string]int64, error) {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
@@ -97,6 +97,10 @@ func (_mock *MockMetricsRepository) Counters() map[string]int64 {
 	}
 
 	var r0 map[string]int64
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func() (map[string]int64, error)); ok {
+		return returnFunc()
+	}
 	if returnFunc, ok := ret.Get(0).(func() map[string]int64); ok {
 		r0 = returnFunc()
 	} else {
@@ -104,7 +108,12 @@ func (_mock *MockMetricsRepository) Counters() map[string]int64 {
 			r0 = ret.Get(0).(map[string]int64)
 		}
 	}
-	return r0
+	if returnFunc, ok := ret.Get(1).(func() error); ok {
+		r1 = returnFunc()
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
 }
 
 // MockMetricsRepository_Counters_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Counters'
@@ -124,18 +133,18 @@ func (_c *MockMetricsRepository_Counters_Call) Run(run func()) *MockMetricsRepos
 	return _c
 }
 
-func (_c *MockMetricsRepository_Counters_Call) Return(stringToInt64 map[string]int64) *MockMetricsRepository_Counters_Call {
-	_c.Call.Return(stringToInt64)
+func (_c *MockMetricsRepository_Counters_Call) Return(stringToInt64 map[string]int64, err error) *MockMetricsRepository_Counters_Call {
+	_c.Call.Return(stringToInt64, err)
 	return _c
 }
 
-func (_c *MockMetricsRepository_Counters_Call) RunAndReturn(run func() map[string]int64) *MockMetricsRepository_Counters_Call {
+func (_c *MockMetricsRepository_Counters_Call) RunAndReturn(run func() (map[string]int64, error)) *MockMetricsRepository_Counters_Call {
 	_c.Call.Return(run)
 	return _c
 }
 
 // Gauges provides a mock function for the type MockMetricsRepository
-func (_mock *MockMetricsRepository) Gauges() map[string]float64 {
+func (_mock *MockMetricsRepository) Gauges() (map[string]float64, error) {
 	ret := _mock.Called()
 
 	if len(ret) == 0 {
@@ -143,6 +152,10 @@ func (_mock *MockMetricsRepository) Gauges() map[string]float64 {
 	}
 
 	var r0 map[string]float64
+	var r1 error
+	if returnFunc, ok := ret.Get(0).(func() (map[string]float64, error)); ok {
+		return returnFunc()
+	}
 	if returnFunc, ok := ret.Get(0).(func() map[string]float64); ok {
 		r0 = returnFunc()
 	} else {
@@ -150,7 +163,12 @@ func (_mock *MockMetricsRepository) Gauges() map[string]float64 {
 			r0 = ret.Get(0).(map[string]float64)
 		}
 	}
-	return r0
+	if returnFunc, ok := ret.Get(1).(func() error); ok {
+		r1 = returnFunc()
+	} else {
+		r1 = ret.Error(1)
+	}
+	return r0, r1
 }
 
 // MockMetricsRepository_Gauges_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'Gauges'
@@ -170,12 +188,12 @@ func (_c *MockMetricsRepository_Gauges_Call) Run(run func()) *MockMetricsReposit
 	return _c
 }
 
-func (_c *MockMetricsRepository_Gauges_Call) Return(stringToFloat64 map[string]float64) *MockMetricsRepository_Gauges_Call {
-	_c.Call.Return(stringToFloat64)
+func (_c *MockMetricsRepository_Gauges_Call) Return(stringToFloat64 map[string]float64, err error) *MockMetricsRepository_Gauges_Call {
+	_c.Call.Return(stringToFloat64, err)
 	return _c
 }
 
-func (_c *MockMetricsRepository_Gauges_Call) RunAndReturn(run func() map[string]float64) *MockMetricsRepository_Gauges_Call {
+func (_c *MockMetricsRepository_Gauges_Call) RunAndReturn(run func() (map[string]float64, error)) *MockMetricsRepository_Gauges_Call {
 	_c.Call.Return(run)
 	return _c
 }

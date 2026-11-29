@@ -39,7 +39,7 @@ func main() {
 		}
 	}()
 
-	svc := service.NewService(metricsRepository)
+	svc := service.NewService(metricsRepository, logger)
 	controller := handler.NewController(svc)
 
 	if runner, ok := metricsRepository.(repository.Runner); ok {

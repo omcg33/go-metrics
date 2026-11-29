@@ -30,7 +30,7 @@ type MetricsFileRepository struct {
 }
 
 func NewMetricsFileRepository(config MetricsFileRepositoryConfig, storage *MetricsMemoryRepository, logger *logs.Logger) (*MetricsFileRepository, error) {
-	f := &MetricsFileRepository{
+	r := &MetricsFileRepository{
 		config:  config,
 		storage: storage,
 		logger:  logger,
@@ -38,26 +38,26 @@ func NewMetricsFileRepository(config MetricsFileRepositoryConfig, storage *Metri
 
 	logger.Info("MetricsFileRepository initialized")
 
-	if f.config.Restore {
-		err := f.restore()
+	if r.config.Restore {
+		err := r.restore()
 
 		if err != nil {
 			return nil, err
 		}
 	}
 
-	return f, nil
+	return r, nil
 }
 
-func (f *MetricsFileRepository) restore() error {
-	data, err := os.ReadFile(f.config.FilePath)
+func (r *MetricsFileRepository) restore() error {
+	data, err := os.ReadFile(r.config.FilePath)
 
 	if err != nil {
-		f.logger.Info("Metrics does not restored.", zap.String("filePath", f.config.FilePath))
+		r.logger.Info("Metrics does not restored.", zap.String("filePath", r.config.FilePath))
 		return nil
 	}
 
-	var metrics []models.Metrics
+	var metrics []models.Metric
 
 	if err := json.Unmarshal(data, &metrics); err != nil {
 		return err
@@ -66,27 +66,34 @@ func (f *MetricsFileRepository) restore() error {
 	for _, metric := range metrics {
 		switch metric.MType {
 		case models.Gauge:
-			f.storage.UpdateGauge(metric.ID, *metric.Value)
+			r.storage.UpdateGauge(metric.ID, *metric.Value)
 		case models.Counter:
-			f.storage.UpdateCounter(metric.ID, *metric.Delta)
+			r.storage.UpdateCounter(metric.ID, *metric.Delta)
 		}
 	}
 
-	f.logger.Info("Metrics restored from file")
+	r.logger.Info("Metrics restored from file")
 
 	return nil
 }
 
-func (f *MetricsFileRepository) save() error {
-	gauges := f.storage.Gauges()
-	counters := f.storage.Counters()
-	metrics := make([]models.Metrics, 0, len(gauges)+len(counters))
+func (r *MetricsFileRepository) save() error {
+	gauges, errGauge := r.storage.Gauges()
+	if errGauge != nil {
+		return errGauge
+	}
+	counters, errCounter := r.storage.Counters()
+	if errCounter != nil {
+		return errCounter
+	}
+
+	metrics := make([]models.Metric, 0, len(gauges)+len(counters))
 
 	for id, v := range gauges {
-		metrics = append(metrics, models.Metrics{ID: id, MType: models.Gauge, Value: &v})
+		metrics = append(metrics, models.Metric{ID: id, MType: models.Gauge, Value: &v})
 	}
 	for id, d := range counters {
-		metrics = append(metrics, models.Metrics{ID: id, MType: models.Counter, Delta: &d})
+		metrics = append(metrics, models.Metric{ID: id, MType: models.Counter, Delta: &d})
 	}
 
 	data, err := json.Marshal(metrics)
@@ -95,35 +102,35 @@ func (f *MetricsFileRepository) save() error {
 		return err
 	}
 
-	f.logger.Info("Metrics saved to files")
+	r.logger.Info("Metrics saved to files")
 
-	return renameio.WriteFile(f.config.FilePath, data, 0666)
+	return renameio.WriteFile(r.config.FilePath, data, 0666)
 }
 
-func (f *MetricsFileRepository) AutoSave() {
-	if f.config.StoreInterval == 0 {
+func (r *MetricsFileRepository) AutoSave() {
+	if r.config.StoreInterval == 0 {
 		return
 	}
 
-	for range time.Tick(f.config.StoreInterval) {
-		err := f.save()
+	for range time.Tick(r.config.StoreInterval) {
+		err := r.save()
 
 		if err != nil {
-			f.logger.Fatal("Error saving data to file", zap.Error(err))
+			r.logger.Fatal("Error saving data to file", zap.Error(err))
 		}
 	}
 }
 
-func (f *MetricsFileRepository) Run() { f.AutoSave() }
+func (r *MetricsFileRepository) Run() { r.AutoSave() }
 
-func (f *MetricsFileRepository) UpdateGauge(name string, value float64) error {
-	f.storage.UpdateGauge(name, value)
+func (r *MetricsFileRepository) UpdateGauge(name string, value float64) error {
+	r.storage.UpdateGauge(name, value)
 
-	if f.config.StoreInterval == 0 {
-		err := f.save()
+	if r.config.StoreInterval == 0 {
+		err := r.save()
 
 		if err != nil {
-			f.logger.Error("Failed to save metrics to file after UpdateGauge()", zap.Error(err))
+			r.logger.Error("Failed to save metrics to file after UpdateGauge()", zap.Error(err))
 			return err
 		}
 	}
@@ -131,14 +138,14 @@ func (f *MetricsFileRepository) UpdateGauge(name string, value float64) error {
 	return nil
 }
 
-func (f *MetricsFileRepository) UpdateCounter(name string, delta int64) error {
-	f.storage.UpdateCounter(name, delta)
+func (r *MetricsFileRepository) UpdateCounter(name string, delta int64) error {
+	r.storage.UpdateCounter(name, delta)
 
-	if f.config.StoreInterval == 0 {
-		err := f.save()
+	if r.config.StoreInterval == 0 {
+		err := r.save()
 
 		if err != nil {
-			f.logger.Error("Failed to save metrics to file after UpdateCounter()", zap.Error(err))
+			r.logger.Error("Failed to save metrics to file after UpdateCounter()", zap.Error(err))
 			return err
 		}
 	}
@@ -146,16 +153,16 @@ func (f *MetricsFileRepository) UpdateCounter(name string, delta int64) error {
 	return nil
 }
 
-func (f *MetricsFileRepository) Gauges() map[string]float64 {
-	return f.storage.Gauges()
+func (r *MetricsFileRepository) Gauges() (map[string]float64, error) {
+	return r.storage.Gauges()
 }
 
-func (f *MetricsFileRepository) Counters() map[string]int64 {
-	return f.storage.Counters()
+func (r *MetricsFileRepository) Counters() (map[string]int64, error) {
+	return r.storage.Counters()
 }
 
-func (f *MetricsFileRepository) Close() error {
-	err := f.save()
+func (r *MetricsFileRepository) Close() error {
+	err := r.save()
 
 	return err
 }
