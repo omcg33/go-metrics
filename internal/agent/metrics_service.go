@@ -41,42 +41,30 @@ func (service *MetricsService) Close() error {
 }
 
 func (service *MetricsService) Report(report Report) {
+	metrics := make([]models.Metric, 0, len(report.gauges)+len(report.counters))
+
 	for name, value := range report.gauges {
-		service.logger.Info("Send Gauge metric POST to /update", zap.String("name", name), zap.Float64("value", value))
-
-		gaugeValue := value
-		_, err := service.client.R().
-			SetBody(models.Metric{
-				ID:    name,
-				MType: models.Gauge,
-				Value: &gaugeValue,
-			}).
-			SetHeader("Content-Type", "application/json").
-			Post("/update/")
-
-		if err != nil {
-			service.logger.Error("Failed Gauge metric POST to /update", zap.String("name", name), zap.Float64("value", value), zap.Error(err))
-			continue
-		}
+		metrics = append(metrics, models.Metric{
+			ID:    name,
+			MType: models.Gauge,
+			Value: &value,
+		})
+	}
+	for name, delta := range report.counters {
+		metrics = append(metrics, models.Metric{
+			ID:    name,
+			MType: models.Counter,
+			Delta: &delta,
+		})
 	}
 
-	for name, value := range report.counters {
+	_, err := service.client.R().
+		SetBody(metrics).
+		SetHeader("Content-Type", "application/json").
+		Post("/updates/")
 
-		service.logger.Info("Send Counter metric POST to /update", zap.String("name", name), zap.Int64("value", value))
-
-		counterValue := value
-		_, err := service.client.R().
-			SetBody(models.Metric{
-				ID:    name,
-				MType: models.Counter,
-				Delta: &counterValue,
-			}).
-			SetHeader("Content-Type", "application/json").
-			Post("/update/")
-
-		if err != nil {
-			service.logger.Error("Failed Counter metric %s === %d POST to /update with %v", zap.String("name", name), zap.Int64("value", value), zap.Error(err))
-			continue
-		}
+	if err != nil {
+		service.logger.Error("Failed send metrics POST to /updates", zap.Error(err))
 	}
+
 }
