@@ -46,7 +46,7 @@ func (service *MetricsService) Report(report Report) {
 
 		gaugeValue := value
 		_, err := service.client.R().
-			SetBody(models.Metrics{
+			SetBody(models.Metric{
 				ID:    name,
 				MType: models.Gauge,
 				Value: &gaugeValue,
@@ -66,7 +66,7 @@ func (service *MetricsService) Report(report Report) {
 
 		counterValue := value
 		_, err := service.client.R().
-			SetBody(models.Metrics{
+			SetBody(models.Metric{
 				ID:    name,
 				MType: models.Counter,
 				Delta: &counterValue,

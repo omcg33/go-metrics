@@ -1,20 +1,45 @@
 package service
 
+import (
+	logs "github.com/omcg33/go-metrics/internal/logger"
+	"go.uber.org/zap"
+)
+
 type MetricsService struct {
-	repository Storage
+	repository MetricsRepository
+	logger     *logs.Logger
 }
 
-func NewService(repository Storage) *MetricsService {
-	return &MetricsService{repository: repository}
+func NewService(repository MetricsRepository, logger *logs.Logger) *MetricsService {
+	return &MetricsService{
+		repository: repository,
+		logger:     logger,
+	}
 }
 
 func (s *MetricsService) Gauge(name string) (float64, bool) {
-	value, ok := s.repository.Gauges()[name]
+	gauges, err := s.repository.Gauges()
+
+	if err != nil {
+		s.logger.Error("Failed to get Gauge", zap.String("name", name), zap.Error(err))
+		return 0, false
+	}
+
+	value, ok := gauges[name]
+
 	return value, ok
 }
 
 func (s *MetricsService) Counter(name string) (int64, bool) {
-	value, ok := s.repository.Counters()[name]
+	counters, err := s.repository.Counters()
+
+	if err != nil {
+		s.logger.Error("Failed to get Counter", zap.String("name", name), zap.Error(err))
+		return 0, false
+	}
+
+	value, ok := counters[name]
+
 	return value, ok
 }
 
@@ -29,12 +54,16 @@ func (s *MetricsService) CreateOrUpdateCounter(name string, value int64) {
 func (s *MetricsService) Metrics() map[string]interface{} {
 	metrics := make(map[string]interface{})
 
-	gauges := s.repository.Gauges()
-	counters := s.repository.Counters()
+	gauges, errGauge := s.repository.Gauges()
+	counters, errCounter := s.repository.Counters()
+
+	if errGauge != nil || errCounter != nil {
+		s.logger.Error("Failed to get Gauges or Counters", zap.Error(errGauge), zap.Error(errCounter))
+		return nil
+	}
 
 	metrics["gauges"] = gauges
 	metrics["counters"] = counters
-	
-	
+
 	return metrics
 }
