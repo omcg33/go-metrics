@@ -123,6 +123,21 @@ func (r *MetricsFileRepository) AutoSave() {
 
 func (r *MetricsFileRepository) Run() { r.AutoSave() }
 
+func (r *MetricsFileRepository) UpdateMetrics(metrics []models.Metric) error {
+	r.storage.UpdateMetrics(metrics)
+
+	if r.config.StoreInterval == 0 {
+		err := r.save()
+
+		if err != nil {
+			r.logger.Error("Failed to save metrics to file after UpdateMetrics()", zap.Error(err))
+			return err
+		}
+	}
+
+	return nil
+}
+
 func (r *MetricsFileRepository) UpdateGauge(name string, value float64) error {
 	r.storage.UpdateGauge(name, value)
 

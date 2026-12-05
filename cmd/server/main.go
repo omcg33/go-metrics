@@ -40,7 +40,7 @@ func main() {
 	}()
 
 	svc := service.NewService(metricsRepository, logger)
-	controller := handler.NewController(svc)
+	controller := handler.NewController(svc, logger)
 
 	if runner, ok := metricsRepository.(repository.Runner); ok {
 		go runner.Run()
@@ -53,11 +53,14 @@ func main() {
 	router.Use(middleware.CompressResponse)
 	router.Use(chiMiddleware.Recoverer)
 
-	router.Post("/value/", controller.GetMetricJSON)
-	router.Post("/update/", controller.CreateOrUpdateMetricJSON)
-	router.Post("/update/{type}/{name}/{value}", controller.CreateOrUpdateMetric)
-	router.Get("/value/{type}/{name}", controller.GetMetric)
 	router.Get("/", controller.GetMetrics)
+	router.Post("/value/", controller.GetMetricJSON)
+	router.Get("/value/{type}/{name}", controller.GetMetric)
+
+	router.Post("/update/", controller.UpdateMetricJSON)
+	router.Post("/update/{type}/{name}/{value}", controller.UpdateMetric)
+
+	router.Post("/updates/", controller.UpdateMetrics)
 	router.Get("/ping", controller.GetPing(metricsRepository))
 
 	logger.Info("Server listening", zap.String("address", config.ServerAddress))

@@ -2,6 +2,7 @@ package service
 
 import (
 	logs "github.com/omcg33/go-metrics/internal/logger"
+	models "github.com/omcg33/go-metrics/internal/model"
 	"go.uber.org/zap"
 )
 
@@ -15,6 +16,10 @@ func NewService(repository MetricsRepository, logger *logs.Logger) *MetricsServi
 		repository: repository,
 		logger:     logger,
 	}
+}
+
+func (s *MetricsService) UpdateMetrics(metrics []models.Metric) error {
+	return s.repository.UpdateMetrics(metrics)
 }
 
 func (s *MetricsService) Gauge(name string) (float64, bool) {
@@ -43,12 +48,22 @@ func (s *MetricsService) Counter(name string) (int64, bool) {
 	return value, ok
 }
 
-func (s *MetricsService) CreateOrUpdateGauge(name string, value float64) {
-	s.repository.UpdateGauge(name, value)
+func (s *MetricsService) CreateOrUpdateGauge(name string, value float64) error {
+	err := s.repository.UpdateGauge(name, value)
+	if err != nil {
+		s.logger.Error("Failed to update Gauge", zap.String("name", name), zap.Error(err))
+	}
+
+	return err
 }
 
-func (s *MetricsService) CreateOrUpdateCounter(name string, value int64) {
-	s.repository.UpdateCounter(name, value)
+func (s *MetricsService) CreateOrUpdateCounter(name string, value int64) error {
+	err := s.repository.UpdateCounter(name, value)
+	if err != nil {
+		s.logger.Error("Failed to update Counter", zap.String("name", name), zap.Error(err))
+	}
+
+	return err
 }
 
 func (s *MetricsService) Metrics() map[string]interface{} {

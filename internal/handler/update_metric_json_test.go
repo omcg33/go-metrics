@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	logs "github.com/omcg33/go-metrics/internal/logger"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -35,7 +36,7 @@ func TestCreateOrUpdateMetricJson_ParseIntError(t *testing.T) {
 
 func TestCreateOrUpdateMetricJson_StatusOK(t *testing.T) {
 	svc := NewMockMetricsService(t)
-	svc.EXPECT().CreateOrUpdateGauge("Alloc", 1.5)
+	svc.EXPECT().CreateOrUpdateGauge("Alloc", 1.5).Return(nil)
 
 	rr := createOrUpdateJSON(svc, `{"id":"Alloc","type":"gauge","value":1.5}`)
 
@@ -46,7 +47,7 @@ func createOrUpdateJSON(svc *MockMetricsService, body string) *httptest.Response
 	rr := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
 
-	NewController(svc).CreateOrUpdateMetricJSON(rr, req)
+	NewController(svc, logs.NewNop()).UpdateMetricJSON(rr, req)
 
 	return rr
 }

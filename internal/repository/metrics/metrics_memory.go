@@ -5,6 +5,7 @@ import (
 	"sync"
 
 	logs "github.com/omcg33/go-metrics/internal/logger"
+	models "github.com/omcg33/go-metrics/internal/model"
 )
 
 var _ MetricsRepository = (*MetricsMemoryRepository)(nil)
@@ -24,6 +25,20 @@ func NewMetricsMemoryRepository(logger *logs.Logger) *MetricsMemoryRepository {
 		counters: make(map[string]int64),
 		logger:   logger,
 	}
+}
+func (r *MetricsMemoryRepository) UpdateMetrics(metrics []models.Metric) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
+	for _, m := range metrics {
+		switch m.MType {
+		case models.Gauge:
+			r.gauges[m.ID] = *m.Value
+		case models.Counter:
+			r.counters[m.ID] += *m.Delta
+		}
+	}
+	return nil
 }
 
 func (r *MetricsMemoryRepository) UpdateGauge(name string, value float64) error {

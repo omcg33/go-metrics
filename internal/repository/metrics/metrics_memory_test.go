@@ -3,12 +3,12 @@ package repository
 import (
 	"testing"
 
+	logs "github.com/omcg33/go-metrics/internal/logger"
 	"github.com/stretchr/testify/assert"
-	"go.uber.org/zap"
 )
 
 func newMemRepo() *MetricsMemoryRepository {
-	return NewMetricsMemoryRepository(zap.NewNop())
+	return NewMetricsMemoryRepository(logs.NewNop())
 }
 
 func TestNewMemStorage_NotNil(t *testing.T) {

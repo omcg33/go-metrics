@@ -42,6 +42,32 @@ func NewMetricsPostgressRepository(config MetricsPostgressRepositoryConfig, logg
 	return storage, nil
 }
 
+func (r *MetricsPostgressRepository) UpdateMetrics(metrics []models.Metric) error {
+	tx, err := r.db.Begin()
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback()
+
+	for _, m := range metrics {
+		switch m.MType {
+		case models.Gauge:
+			_, err = tx.Exec(`
+                INSERT INTO metrics (id, mtype, value) VALUES ($1, $2, $3)
+                ON CONFLICT (id, mtype) DO UPDATE SET value = EXCLUDED.value`,
+				m.ID, models.Gauge, m.Value)
+		case models.Counter:
+			_, err = tx.Exec(`
+                INSERT INTO metrics (id, mtype, delta) VALUES ($1, $2, $3)
+                ON CONFLICT (id, mtype) DO UPDATE SET delta = metrics.delta + EXCLUDED.delta`,
+				m.ID, models.Counter, m.Delta)
+		}
+		if err != nil {
+			return err
+		}
+	}
+	return tx.Commit()
+}
 func (r *MetricsPostgressRepository) UpdateGauge(name string, value float64) error {
 	_, err := r.db.Exec("INSERT INTO metrics (id, mtype, value) VALUES ($1, $2, $3)", name, models.Gauge, value)
 	if err != nil {

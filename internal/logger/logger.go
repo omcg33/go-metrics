@@ -26,3 +26,7 @@ func NewLogger(level string) (*Logger, error) {
 
 	return zl, nil
 }
+
+func NewNop() *Logger {
+	return zap.NewNop()
+}
