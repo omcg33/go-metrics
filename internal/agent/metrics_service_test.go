@@ -34,7 +34,7 @@ func TestReport_GaugeMethod(t *testing.T) {
 func TestReport_GaugePath(t *testing.T) {
 	req := reportAndCapture(t, Report{gauges: map[string]float64{"Alloc": 1.5}})
 
-	assert.Equal(t, "/update/", req.Path)
+	assert.Equal(t, "/updates/", req.Path)
 }
 
 func TestReport_GaugeContentType(t *testing.T) {
@@ -46,7 +46,7 @@ func TestReport_GaugeContentType(t *testing.T) {
 func TestReport_GaugeBody(t *testing.T) {
 	req := reportAndCapture(t, Report{gauges: map[string]float64{"Alloc": 1.5}})
 
-	assert.JSONEq(t, `{"id":"Alloc","type":"gauge","value":1.5}`, string(req.Body))
+	assert.JSONEq(t, `[{"id":"Alloc","type":"gauge","value":1.5}]`, string(req.Body))
 }
 
 func TestReport_CounterMethod(t *testing.T) {
@@ -58,7 +58,7 @@ func TestReport_CounterMethod(t *testing.T) {
 func TestReport_CounterPath(t *testing.T) {
 	req := reportAndCapture(t, Report{counters: map[string]int64{"PollCount": 42}})
 
-	assert.Equal(t, "/update/", req.Path)
+	assert.Equal(t, "/updates/", req.Path)
 }
 
 func TestReport_CounterContentType(t *testing.T) {
@@ -70,7 +70,7 @@ func TestReport_CounterContentType(t *testing.T) {
 func TestReport_CounterBody(t *testing.T) {
 	req := reportAndCapture(t, Report{counters: map[string]int64{"PollCount": 42}})
 
-	assert.JSONEq(t, `{"id":"PollCount","type":"counter","delta":42}`, string(req.Body))
+	assert.JSONEq(t, `[{"id":"PollCount","type":"counter","delta":42}]`, string(req.Body))
 }
 
 func TestReport_EmptyMakesNoRequests(t *testing.T) {

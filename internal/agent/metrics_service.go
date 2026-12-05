@@ -58,6 +58,10 @@ func (service *MetricsService) Report(report Report) {
 		})
 	}
 
+	if len(metrics) == 0 {
+		return
+	}
+
 	_, err := service.client.R().
 		SetBody(metrics).
 		SetHeader("Content-Type", "application/json").
@@ -66,5 +70,4 @@ func (service *MetricsService) Report(report Report) {
 	if err != nil {
 		service.logger.Error("Failed send metrics POST to /updates", zap.Error(err))
 	}
-
 }

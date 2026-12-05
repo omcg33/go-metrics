@@ -36,7 +36,7 @@ func TestCreateOrUpdateMetricJson_ParseIntError(t *testing.T) {
 
 func TestCreateOrUpdateMetricJson_StatusOK(t *testing.T) {
 	svc := NewMockMetricsService(t)
-	svc.EXPECT().CreateOrUpdateGauge("Alloc", 1.5)
+	svc.EXPECT().CreateOrUpdateGauge("Alloc", 1.5).Return(nil)
 
 	rr := createOrUpdateJSON(svc, `{"id":"Alloc","type":"gauge","value":1.5}`)
 

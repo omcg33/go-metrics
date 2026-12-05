@@ -35,7 +35,7 @@ func TestCreateOrUpdateMetric_ParseIntError(t *testing.T) {
 
 func TestCreateOrUpdateMetric_StatusOK(t *testing.T) {
 	svc := NewMockMetricsService(t)
-	svc.EXPECT().CreateOrUpdateGauge("Alloc", 1.5)
+	svc.EXPECT().CreateOrUpdateGauge("Alloc", 1.5).Return(nil)
 
 	rr := createOrUpdate(svc, "gauge", "Alloc", "1.5")
 
