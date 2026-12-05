@@ -5,6 +5,7 @@
 package service
 
 import (
+	"github.com/omcg33/go-metrics/internal/model"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -308,6 +309,57 @@ func (_c *MockMetricsRepository_UpdateGauge_Call) Return(err error) *MockMetrics
 }
 
 func (_c *MockMetricsRepository_UpdateGauge_Call) RunAndReturn(run func(name string, value float64) error) *MockMetricsRepository_UpdateGauge_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateMetrics provides a mock function for the type MockMetricsRepository
+func (_mock *MockMetricsRepository) UpdateMetrics(metrics []models.Metric) error {
+	ret := _mock.Called(metrics)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateMetrics")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func([]models.Metric) error); ok {
+		r0 = returnFunc(metrics)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockMetricsRepository_UpdateMetrics_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateMetrics'
+type MockMetricsRepository_UpdateMetrics_Call struct {
+	*mock.Call
+}
+
+// UpdateMetrics is a helper method to define mock.On call
+//   - metrics []models.Metric
+func (_e *MockMetricsRepository_Expecter) UpdateMetrics(metrics any) *MockMetricsRepository_UpdateMetrics_Call {
+	return &MockMetricsRepository_UpdateMetrics_Call{Call: _e.mock.On("UpdateMetrics", metrics)}
+}
+
+func (_c *MockMetricsRepository_UpdateMetrics_Call) Run(run func(metrics []models.Metric)) *MockMetricsRepository_UpdateMetrics_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 []models.Metric
+		if args[0] != nil {
+			arg0 = args[0].([]models.Metric)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockMetricsRepository_UpdateMetrics_Call) Return(err error) *MockMetricsRepository_UpdateMetrics_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockMetricsRepository_UpdateMetrics_Call) RunAndReturn(run func(metrics []models.Metric) error) *MockMetricsRepository_UpdateMetrics_Call {
 	_c.Call.Return(run)
 	return _c
 }

@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	logs "github.com/omcg33/go-metrics/internal/logger"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -55,7 +56,7 @@ func getMetric(svc *MockMetricsService, metricType, name string) *httptest.Respo
 	req.SetPathValue("type", metricType)
 	req.SetPathValue("name", name)
 
-	NewController(svc).GetMetric(rr, req)
+	NewController(svc, logs.NewNop()).GetMetric(rr, req)
 
 	return rr
 }

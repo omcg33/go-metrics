@@ -3,12 +3,12 @@ package service
 import (
 	"testing"
 
+	logs "github.com/omcg33/go-metrics/internal/logger"
 	"github.com/stretchr/testify/assert"
-	"go.uber.org/zap"
 )
 
 func newSvc(repo *MockMetricsRepository) *MetricsService {
-	return NewService(repo, zap.NewNop())
+	return NewService(repo, logs.NewNop())
 }
 
 func TestNewService_NotNil(t *testing.T) {

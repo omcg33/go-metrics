@@ -5,6 +5,7 @@
 package handler
 
 import (
+	"github.com/omcg33/go-metrics/internal/model"
 	mock "github.com/stretchr/testify/mock"
 )
 
@@ -105,9 +106,20 @@ func (_c *MockMetricsService_Counter_Call) RunAndReturn(run func(name string) (i
 }
 
 // CreateOrUpdateCounter provides a mock function for the type MockMetricsService
-func (_mock *MockMetricsService) CreateOrUpdateCounter(name string, value int64) {
-	_mock.Called(name, value)
-	return
+func (_mock *MockMetricsService) CreateOrUpdateCounter(name string, value int64) error {
+	ret := _mock.Called(name, value)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateOrUpdateCounter")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(string, int64) error); ok {
+		r0 = returnFunc(name, value)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
 }
 
 // MockMetricsService_CreateOrUpdateCounter_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateOrUpdateCounter'
@@ -140,20 +152,31 @@ func (_c *MockMetricsService_CreateOrUpdateCounter_Call) Run(run func(name strin
 	return _c
 }
 
-func (_c *MockMetricsService_CreateOrUpdateCounter_Call) Return() *MockMetricsService_CreateOrUpdateCounter_Call {
-	_c.Call.Return()
+func (_c *MockMetricsService_CreateOrUpdateCounter_Call) Return(err error) *MockMetricsService_CreateOrUpdateCounter_Call {
+	_c.Call.Return(err)
 	return _c
 }
 
-func (_c *MockMetricsService_CreateOrUpdateCounter_Call) RunAndReturn(run func(name string, value int64)) *MockMetricsService_CreateOrUpdateCounter_Call {
-	_c.Run(run)
+func (_c *MockMetricsService_CreateOrUpdateCounter_Call) RunAndReturn(run func(name string, value int64) error) *MockMetricsService_CreateOrUpdateCounter_Call {
+	_c.Call.Return(run)
 	return _c
 }
 
 // CreateOrUpdateGauge provides a mock function for the type MockMetricsService
-func (_mock *MockMetricsService) CreateOrUpdateGauge(name string, value float64) {
-	_mock.Called(name, value)
-	return
+func (_mock *MockMetricsService) CreateOrUpdateGauge(name string, value float64) error {
+	ret := _mock.Called(name, value)
+
+	if len(ret) == 0 {
+		panic("no return value specified for CreateOrUpdateGauge")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func(string, float64) error); ok {
+		r0 = returnFunc(name, value)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
 }
 
 // MockMetricsService_CreateOrUpdateGauge_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'CreateOrUpdateGauge'
@@ -186,13 +209,13 @@ func (_c *MockMetricsService_CreateOrUpdateGauge_Call) Run(run func(name string,
 	return _c
 }
 
-func (_c *MockMetricsService_CreateOrUpdateGauge_Call) Return() *MockMetricsService_CreateOrUpdateGauge_Call {
-	_c.Call.Return()
+func (_c *MockMetricsService_CreateOrUpdateGauge_Call) Return(err error) *MockMetricsService_CreateOrUpdateGauge_Call {
+	_c.Call.Return(err)
 	return _c
 }
 
-func (_c *MockMetricsService_CreateOrUpdateGauge_Call) RunAndReturn(run func(name string, value float64)) *MockMetricsService_CreateOrUpdateGauge_Call {
-	_c.Run(run)
+func (_c *MockMetricsService_CreateOrUpdateGauge_Call) RunAndReturn(run func(name string, value float64) error) *MockMetricsService_CreateOrUpdateGauge_Call {
+	_c.Call.Return(run)
 	return _c
 }
 
@@ -298,6 +321,57 @@ func (_c *MockMetricsService_Metrics_Call) Return(stringToIfaceVal map[string]in
 }
 
 func (_c *MockMetricsService_Metrics_Call) RunAndReturn(run func() map[string]interface{}) *MockMetricsService_Metrics_Call {
+	_c.Call.Return(run)
+	return _c
+}
+
+// UpdateMetrics provides a mock function for the type MockMetricsService
+func (_mock *MockMetricsService) UpdateMetrics(metrics []models.Metric) error {
+	ret := _mock.Called(metrics)
+
+	if len(ret) == 0 {
+		panic("no return value specified for UpdateMetrics")
+	}
+
+	var r0 error
+	if returnFunc, ok := ret.Get(0).(func([]models.Metric) error); ok {
+		r0 = returnFunc(metrics)
+	} else {
+		r0 = ret.Error(0)
+	}
+	return r0
+}
+
+// MockMetricsService_UpdateMetrics_Call is a *mock.Call that shadows Run/Return methods with type explicit version for method 'UpdateMetrics'
+type MockMetricsService_UpdateMetrics_Call struct {
+	*mock.Call
+}
+
+// UpdateMetrics is a helper method to define mock.On call
+//   - metrics []models.Metric
+func (_e *MockMetricsService_Expecter) UpdateMetrics(metrics any) *MockMetricsService_UpdateMetrics_Call {
+	return &MockMetricsService_UpdateMetrics_Call{Call: _e.mock.On("UpdateMetrics", metrics)}
+}
+
+func (_c *MockMetricsService_UpdateMetrics_Call) Run(run func(metrics []models.Metric)) *MockMetricsService_UpdateMetrics_Call {
+	_c.Call.Run(func(args mock.Arguments) {
+		var arg0 []models.Metric
+		if args[0] != nil {
+			arg0 = args[0].([]models.Metric)
+		}
+		run(
+			arg0,
+		)
+	})
+	return _c
+}
+
+func (_c *MockMetricsService_UpdateMetrics_Call) Return(err error) *MockMetricsService_UpdateMetrics_Call {
+	_c.Call.Return(err)
+	return _c
+}
+
+func (_c *MockMetricsService_UpdateMetrics_Call) RunAndReturn(run func(metrics []models.Metric) error) *MockMetricsService_UpdateMetrics_Call {
 	_c.Call.Return(run)
 	return _c
 }

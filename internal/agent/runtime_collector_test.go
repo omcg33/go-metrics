@@ -4,24 +4,24 @@ import (
 	"runtime"
 	"testing"
 
+	logs "github.com/omcg33/go-metrics/internal/logger"
 	"github.com/stretchr/testify/assert"
-	"go.uber.org/zap"
 )
 
 func TestNewRuntimeCollector_NotNil(t *testing.T) {
-	assert.NotNil(t, NewRuntimeCollector(zap.NewNop()))
+	assert.NotNil(t, NewRuntimeCollector(logs.NewNop()))
 }
 
 func TestNewRuntimeCollector_GaugesEmpty(t *testing.T) {
-	assert.Empty(t, NewRuntimeCollector(zap.NewNop()).gauges)
+	assert.Empty(t, NewRuntimeCollector(logs.NewNop()).gauges)
 }
 
 func TestNewRuntimeCollector_CountersEmpty(t *testing.T) {
-	assert.Empty(t, NewRuntimeCollector(zap.NewNop()).counters)
+	assert.Empty(t, NewRuntimeCollector(logs.NewNop()).counters)
 }
 
 func TestNewRuntimeCollector_GaugeReaders(t *testing.T) {
-	c := NewRuntimeCollector(zap.NewNop())
+	c := NewRuntimeCollector(logs.NewNop())
 	ms := runtime.MemStats{
 		Alloc:         1,
 		BuckHashSys:   2,
@@ -46,9 +46,8 @@ func TestNewRuntimeCollector_GaugeReaders(t *testing.T) {
 	}
 }
 
-
 func TestRuntimeCollector_CollectIncrementsPollCount(t *testing.T) {
-	c := NewRuntimeCollector(zap.NewNop())
+	c := NewRuntimeCollector(logs.NewNop())
 	c.Collect()
 	c.Collect()
 
@@ -56,21 +55,21 @@ func TestRuntimeCollector_CollectIncrementsPollCount(t *testing.T) {
 }
 
 func TestRuntimeCollector_CollectRandomValue(t *testing.T) {
-	c := NewRuntimeCollector(zap.NewNop())
+	c := NewRuntimeCollector(logs.NewNop())
 	c.Collect()
 
 	assert.True(t, c.gauges["RandomValue"] >= 0 && c.gauges["RandomValue"] < 1)
 }
 
 func TestRuntimeCollector_ReportGauges(t *testing.T) {
-	c := NewRuntimeCollector(zap.NewNop())
+	c := NewRuntimeCollector(logs.NewNop())
 	c.Collect()
 
 	assert.Equal(t, c.gauges, c.Report().gauges)
 }
 
 func TestRuntimeCollector_ReportCounters(t *testing.T) {
-	c := NewRuntimeCollector(zap.NewNop())
+	c := NewRuntimeCollector(logs.NewNop())
 	c.Collect()
 
 	assert.Equal(t, c.counters, c.Report().counters)

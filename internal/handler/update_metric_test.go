@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	logs "github.com/omcg33/go-metrics/internal/logger"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -48,7 +49,7 @@ func createOrUpdate(svc *MockMetricsService, metricType, name, value string) *ht
 	req.SetPathValue("name", name)
 	req.SetPathValue("value", value)
 
-	NewController(svc).CreateOrUpdateMetric(rr, req)
+	NewController(svc, logs.NewNop()).UpdateMetric(rr, req)
 
 	return rr
 }

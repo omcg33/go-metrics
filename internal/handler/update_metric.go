@@ -7,7 +7,7 @@ import (
 	models "github.com/omcg33/go-metrics/internal/model"
 )
 
-func (controller *Controller) CreateOrUpdateMetric(res http.ResponseWriter, req *http.Request) {
+func (controller *Controller) UpdateMetric(res http.ResponseWriter, req *http.Request) {
 
 	metricType := req.PathValue("type")
 	metricName := req.PathValue("name")

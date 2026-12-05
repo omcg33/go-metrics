@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	logs "github.com/omcg33/go-metrics/internal/logger"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -55,7 +56,7 @@ func getMetricJSON(svc *MockMetricsService, body string) *httptest.ResponseRecor
 	rr := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body))
 
-	NewController(svc).GetMetricJSON(rr, req)
+	NewController(svc, logs.NewNop()).GetMetricJSON(rr, req)
 
 	return rr
 }
