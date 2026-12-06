@@ -2,6 +2,7 @@ package agent
 
 import (
 	"strings"
+	"time"
 
 	"go.uber.org/zap"
 	"resty.dev/v3"
@@ -17,12 +18,42 @@ type MetricsService struct {
 	logger *logs.Logger
 }
 
+var delays = []time.Duration{
+	1 * time.Second,
+	3 * time.Second,
+	5 * time.Second,
+}
+
 func NewService(serverAddress string, logger *logs.Logger) *MetricsService {
 	if !strings.Contains(serverAddress, "://") {
 		serverAddress = "http://" + serverAddress
 	}
 
 	client := resty.New().
+		SetRetryCount(3).
+		SetRetryDelayStrategy(
+			func(res *resty.Response, err error) (time.Duration, error) {
+				attempt := 0
+				if res != nil && res.Request != nil {
+					attempt = res.Request.Attempt
+				}
+
+				if attempt > 0 && attempt <= len(delays) {
+					return delays[attempt-1], nil
+				}
+
+				return 1 * time.Second, nil
+			},
+		).
+		SetRetryAllowNonIdempotent(true).
+		AddRetryConditions(
+			func(res *resty.Response, err error) bool {
+				return err != nil
+			},
+		).
+		AddRetryHooks(func(resp *resty.Response, err error) {
+			logger.Info("Retrying request... \n")
+		}).
 		SetBaseURL(serverAddress).
 		SetRequestMiddlewares(
 			resty.MiddlewareRequestCreate,

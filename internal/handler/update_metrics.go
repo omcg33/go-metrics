@@ -3,6 +3,7 @@ package handler
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"net/http"
 
 	models "github.com/omcg33/go-metrics/internal/model"
@@ -29,27 +30,30 @@ func (controller *Controller) UpdateMetrics(res http.ResponseWriter, req *http.R
 		return
 	}
 
+	var errs []error
+
 	for _, metric := range data {
 		if metric.ID == "" {
-			http.Error(res, "metric name is required", http.StatusNotFound)
-			return
+			errs = append(errs, errors.New("metric name is required"))
 		}
 
 		switch metric.MType {
 		case models.Gauge:
 			if metric.Value == nil {
-				http.Error(res, "metric value is required: "+metric.ID, http.StatusBadRequest)
-				return
+				errs = append(errs, errors.New("metric value is required: "+metric.ID))
 			}
 		case models.Counter:
 			if metric.Delta == nil {
-				http.Error(res, "metric delta is required: "+metric.ID, http.StatusBadRequest)
-				return
+				errs = append(errs, errors.New("metric delta is require: "+metric.ID))
 			}
 		default:
-			http.Error(res, "invalid metric type", http.StatusBadRequest)
-			return
+			errs = append(errs, errors.New("invalid metric type: "+metric.ID))
 		}
+	}
+
+	if len(errs) > 0 {
+		http.Error(res, errors.Join(errs...).Error(), http.StatusInternalServerError)
+		return
 	}
 
 	if err := controller.service.UpdateMetrics(data); err != nil {

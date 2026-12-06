@@ -8,6 +8,7 @@ import (
 	logs "github.com/omcg33/go-metrics/internal/logger"
 	"github.com/omcg33/go-metrics/internal/migrations"
 	models "github.com/omcg33/go-metrics/internal/model"
+	"go.uber.org/zap"
 )
 
 var _ MetricsRepository = (*MetricsPostgressRepository)(nil)
@@ -17,9 +18,10 @@ type MetricsPostgressRepositoryConfig struct {
 }
 
 type MetricsPostgressRepository struct {
-	config MetricsPostgressRepositoryConfig
-	logger *logs.Logger
-	db     *sql.DB
+	config     MetricsPostgressRepositoryConfig
+	logger     *logs.Logger
+	db         *sql.DB
+	classifier *PostgresErrorClassifier
 }
 
 func NewMetricsPostgressRepository(config MetricsPostgressRepositoryConfig, logger *logs.Logger) (*MetricsPostgressRepository, error) {
@@ -33,9 +35,10 @@ func NewMetricsPostgressRepository(config MetricsPostgressRepositoryConfig, logg
 	}
 
 	storage := &MetricsPostgressRepository{
-		config: config,
-		logger: logger,
-		db:     db,
+		config:     config,
+		logger:     logger,
+		db:         db,
+		classifier: NewPostgresErrorClassifier(),
 	}
 
 	logger.Info("MetricsPostgressRepository initialized")
@@ -43,10 +46,37 @@ func NewMetricsPostgressRepository(config MetricsPostgressRepositoryConfig, logg
 }
 
 func (r *MetricsPostgressRepository) UpdateMetrics(metrics []models.Metric) error {
+	const maxRetries = 3
+
+	var lastError error
+
+	for attempt := 0; attempt < maxRetries; attempt++ {
+
+		err := r.updateMetrics(metrics)
+
+		if err == nil {
+			return nil
+		}
+
+		lastError = err
+		classification := r.classifier.Classify(err)
+
+		if classification == NonRetriable {
+			r.logger.Error("Непредвиденная ошибка: %v\n", zap.Error(err))
+			return err
+		}
+	}
+
+	return lastError
+}
+
+func (r *MetricsPostgressRepository) updateMetrics(metrics []models.Metric) error {
 	tx, err := r.db.Begin()
+
 	if err != nil {
 		return err
 	}
+
 	defer tx.Rollback()
 
 	for _, m := range metrics {
@@ -66,6 +96,7 @@ func (r *MetricsPostgressRepository) UpdateMetrics(metrics []models.Metric) erro
 			return err
 		}
 	}
+
 	return tx.Commit()
 }
 func (r *MetricsPostgressRepository) UpdateGauge(name string, value float64) error {
