@@ -8,9 +8,9 @@ import (
 	models "github.com/omcg33/go-metrics/internal/model"
 )
 
-func (controller *Controller) CreateOrUpdateMetricJSON(res http.ResponseWriter, req *http.Request) {
+func (controller *Controller) UpdateMetricJSON(res http.ResponseWriter, req *http.Request) {
 	var buf bytes.Buffer
-	var data models.Metrics
+	var data models.Metric
 
 	_, err := buf.ReadFrom(req.Body)
 

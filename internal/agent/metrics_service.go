@@ -2,6 +2,7 @@ package agent
 
 import (
 	"strings"
+	"time"
 
 	"go.uber.org/zap"
 	"resty.dev/v3"
@@ -17,12 +18,42 @@ type MetricsService struct {
 	logger *logs.Logger
 }
 
+var delays = []time.Duration{
+	1 * time.Second,
+	3 * time.Second,
+	5 * time.Second,
+}
+
 func NewService(serverAddress string, logger *logs.Logger) *MetricsService {
 	if !strings.Contains(serverAddress, "://") {
 		serverAddress = "http://" + serverAddress
 	}
 
 	client := resty.New().
+		SetRetryCount(3).
+		SetRetryDelayStrategy(
+			func(res *resty.Response, err error) (time.Duration, error) {
+				attempt := 0
+				if res != nil && res.Request != nil {
+					attempt = res.Request.Attempt
+				}
+
+				if attempt > 0 && attempt <= len(delays) {
+					return delays[attempt-1], nil
+				}
+
+				return 1 * time.Second, nil
+			},
+		).
+		SetRetryAllowNonIdempotent(true).
+		AddRetryConditions(
+			func(res *resty.Response, err error) bool {
+				return err != nil
+			},
+		).
+		AddRetryHooks(func(resp *resty.Response, err error) {
+			logger.Info("Retrying request... \n")
+		}).
 		SetBaseURL(serverAddress).
 		SetRequestMiddlewares(
 			resty.MiddlewareRequestCreate,
@@ -41,42 +72,33 @@ func (service *MetricsService) Close() error {
 }
 
 func (service *MetricsService) Report(report Report) {
+	metrics := make([]models.Metric, 0, len(report.gauges)+len(report.counters))
+
 	for name, value := range report.gauges {
-		service.logger.Info("Send Gauge metric POST to /update", zap.String("name", name), zap.Float64("value", value))
-
-		gaugeValue := value
-		_, err := service.client.R().
-			SetBody(models.Metrics{
-				ID:    name,
-				MType: models.Gauge,
-				Value: &gaugeValue,
-			}).
-			SetHeader("Content-Type", "application/json").
-			Post("/update/")
-
-		if err != nil {
-			service.logger.Error("Failed Gauge metric POST to /update", zap.String("name", name), zap.Float64("value", value), zap.Error(err))
-			continue
-		}
+		metrics = append(metrics, models.Metric{
+			ID:    name,
+			MType: models.Gauge,
+			Value: &value,
+		})
+	}
+	for name, delta := range report.counters {
+		metrics = append(metrics, models.Metric{
+			ID:    name,
+			MType: models.Counter,
+			Delta: &delta,
+		})
 	}
 
-	for name, value := range report.counters {
+	if len(metrics) == 0 {
+		return
+	}
 
-		service.logger.Info("Send Counter metric POST to /update", zap.String("name", name), zap.Int64("value", value))
+	_, err := service.client.R().
+		SetBody(metrics).
+		SetHeader("Content-Type", "application/json").
+		Post("/updates/")
 
-		counterValue := value
-		_, err := service.client.R().
-			SetBody(models.Metrics{
-				ID:    name,
-				MType: models.Counter,
-				Delta: &counterValue,
-			}).
-			SetHeader("Content-Type", "application/json").
-			Post("/update/")
-
-		if err != nil {
-			service.logger.Error("Failed Counter metric %s === %d POST to /update with %v", zap.String("name", name), zap.Int64("value", value), zap.Error(err))
-			continue
-		}
+	if err != nil {
+		service.logger.Error("Failed send metrics POST to /updates", zap.Error(err))
 	}
 }

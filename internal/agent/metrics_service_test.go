@@ -7,19 +7,19 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	logs "github.com/omcg33/go-metrics/internal/logger"
 	"github.com/stretchr/testify/assert"
-	"go.uber.org/zap"
 )
 
 func TestNewService_NotNil(t *testing.T) {
-	s := NewService("http://localhost:8080", zap.NewNop())
+	s := NewService("http://localhost:8080", logs.NewNop())
 	t.Cleanup(func() { _ = s.Close() })
 
 	assert.NotNil(t, s)
 }
 
 func TestNewService_ClientNotNil(t *testing.T) {
-	s := NewService("http://localhost:8080", zap.NewNop())
+	s := NewService("http://localhost:8080", logs.NewNop())
 	t.Cleanup(func() { _ = s.Close() })
 
 	assert.NotNil(t, s.client)
@@ -34,7 +34,7 @@ func TestReport_GaugeMethod(t *testing.T) {
 func TestReport_GaugePath(t *testing.T) {
 	req := reportAndCapture(t, Report{gauges: map[string]float64{"Alloc": 1.5}})
 
-	assert.Equal(t, "/update/", req.Path)
+	assert.Equal(t, "/updates/", req.Path)
 }
 
 func TestReport_GaugeContentType(t *testing.T) {
@@ -46,7 +46,7 @@ func TestReport_GaugeContentType(t *testing.T) {
 func TestReport_GaugeBody(t *testing.T) {
 	req := reportAndCapture(t, Report{gauges: map[string]float64{"Alloc": 1.5}})
 
-	assert.JSONEq(t, `{"id":"Alloc","type":"gauge","value":1.5}`, string(req.Body))
+	assert.JSONEq(t, `[{"id":"Alloc","type":"gauge","value":1.5}]`, string(req.Body))
 }
 
 func TestReport_CounterMethod(t *testing.T) {
@@ -58,7 +58,7 @@ func TestReport_CounterMethod(t *testing.T) {
 func TestReport_CounterPath(t *testing.T) {
 	req := reportAndCapture(t, Report{counters: map[string]int64{"PollCount": 42}})
 
-	assert.Equal(t, "/update/", req.Path)
+	assert.Equal(t, "/updates/", req.Path)
 }
 
 func TestReport_CounterContentType(t *testing.T) {
@@ -70,7 +70,7 @@ func TestReport_CounterContentType(t *testing.T) {
 func TestReport_CounterBody(t *testing.T) {
 	req := reportAndCapture(t, Report{counters: map[string]int64{"PollCount": 42}})
 
-	assert.JSONEq(t, `{"id":"PollCount","type":"counter","delta":42}`, string(req.Body))
+	assert.JSONEq(t, `[{"id":"PollCount","type":"counter","delta":42}]`, string(req.Body))
 }
 
 func TestReport_EmptyMakesNoRequests(t *testing.T) {
@@ -80,7 +80,7 @@ func TestReport_EmptyMakesNoRequests(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	s := NewService(srv.URL, zap.NewNop())
+	s := NewService(srv.URL, logs.NewNop())
 	t.Cleanup(func() { _ = s.Close() })
 	s.Report(Report{})
 
@@ -88,7 +88,7 @@ func TestReport_EmptyMakesNoRequests(t *testing.T) {
 }
 
 func TestReport_DoesNotPanicWhenGaugePostFails(t *testing.T) {
-	s := NewService(closedServerURL(t), zap.NewNop())
+	s := NewService(closedServerURL(t), logs.NewNop())
 	t.Cleanup(func() { _ = s.Close() })
 
 	assert.NotPanics(t, func() {
@@ -97,7 +97,7 @@ func TestReport_DoesNotPanicWhenGaugePostFails(t *testing.T) {
 }
 
 func TestReport_DoesNotPanicWhenCounterPostFails(t *testing.T) {
-	s := NewService(closedServerURL(t), zap.NewNop())
+	s := NewService(closedServerURL(t), logs.NewNop())
 	t.Cleanup(func() { _ = s.Close() })
 
 	assert.NotPanics(t, func() {
@@ -134,7 +134,7 @@ func reportAndCapture(t *testing.T, report Report) capturedRequest {
 	}))
 	t.Cleanup(srv.Close)
 
-	s := NewService(srv.URL, zap.NewNop())
+	s := NewService(srv.URL, logs.NewNop())
 	t.Cleanup(func() { _ = s.Close() })
 	s.Report(report)
 

@@ -5,6 +5,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	logs "github.com/omcg33/go-metrics/internal/logger"
 	"github.com/stretchr/testify/assert"
 )
 
@@ -34,7 +35,7 @@ func TestCreateOrUpdateMetric_ParseIntError(t *testing.T) {
 
 func TestCreateOrUpdateMetric_StatusOK(t *testing.T) {
 	svc := NewMockMetricsService(t)
-	svc.EXPECT().CreateOrUpdateGauge("Alloc", 1.5)
+	svc.EXPECT().CreateOrUpdateGauge("Alloc", 1.5).Return(nil)
 
 	rr := createOrUpdate(svc, "gauge", "Alloc", "1.5")
 
@@ -48,7 +49,7 @@ func createOrUpdate(svc *MockMetricsService, metricType, name, value string) *ht
 	req.SetPathValue("name", name)
 	req.SetPathValue("value", value)
 
-	NewController(svc).CreateOrUpdateMetric(rr, req)
+	NewController(svc, logs.NewNop()).UpdateMetric(rr, req)
 
 	return rr
 }
