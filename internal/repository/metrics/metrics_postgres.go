@@ -6,8 +6,8 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	logs "github.com/omcg33/go-metrics/internal/logger"
-	"github.com/omcg33/go-metrics/internal/migrations"
 	models "github.com/omcg33/go-metrics/internal/model"
+	"github.com/omcg33/go-metrics/migrations"
 	"go.uber.org/zap"
 )
 
