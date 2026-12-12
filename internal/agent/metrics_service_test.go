@@ -12,14 +12,14 @@ import (
 )
 
 func TestNewService_NotNil(t *testing.T) {
-	s := NewService("http://localhost:8080", logs.NewNop())
+	s := NewService(MetricsServiceConfig{ServerAddress: "http://localhost:8080"}, logs.NewNop())
 	t.Cleanup(func() { _ = s.Close() })
 
 	assert.NotNil(t, s)
 }
 
 func TestNewService_ClientNotNil(t *testing.T) {
-	s := NewService("http://localhost:8080", logs.NewNop())
+	s := NewService(MetricsServiceConfig{ServerAddress: "http://localhost:8080"}, logs.NewNop())
 	t.Cleanup(func() { _ = s.Close() })
 
 	assert.NotNil(t, s.client)
@@ -80,7 +80,7 @@ func TestReport_EmptyMakesNoRequests(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 
-	s := NewService(srv.URL, logs.NewNop())
+	s := NewService(MetricsServiceConfig{ServerAddress: srv.URL}, logs.NewNop())
 	t.Cleanup(func() { _ = s.Close() })
 	s.Report(Report{})
 
@@ -88,7 +88,7 @@ func TestReport_EmptyMakesNoRequests(t *testing.T) {
 }
 
 func TestReport_DoesNotPanicWhenGaugePostFails(t *testing.T) {
-	s := NewService(closedServerURL(t), logs.NewNop())
+	s := NewService(MetricsServiceConfig{ServerAddress: closedServerURL(t)}, logs.NewNop())
 	t.Cleanup(func() { _ = s.Close() })
 
 	assert.NotPanics(t, func() {
@@ -97,7 +97,7 @@ func TestReport_DoesNotPanicWhenGaugePostFails(t *testing.T) {
 }
 
 func TestReport_DoesNotPanicWhenCounterPostFails(t *testing.T) {
-	s := NewService(closedServerURL(t), logs.NewNop())
+	s := NewService(MetricsServiceConfig{ServerAddress: closedServerURL(t)}, logs.NewNop())
 	t.Cleanup(func() { _ = s.Close() })
 
 	assert.NotPanics(t, func() {
@@ -134,7 +134,7 @@ func reportAndCapture(t *testing.T, report Report) capturedRequest {
 	}))
 	t.Cleanup(srv.Close)
 
-	s := NewService(srv.URL, logs.NewNop())
+	s := NewService(MetricsServiceConfig{ServerAddress: srv.URL}, logs.NewNop())
 	t.Cleanup(func() { _ = s.Close() })
 	s.Report(report)
 

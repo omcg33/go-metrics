@@ -21,7 +21,7 @@ func main() {
 	reportTicker := time.NewTicker(time.Duration(config.ReportInterval) * time.Second)
 	pollTicker := time.NewTicker(time.Duration(config.PollInterval) * time.Second)
 	collector := agent.NewRuntimeCollector(logger)
-	service := agent.NewService(config.ServerAddress, logger)
+	service := agent.NewService(agent.MetricsServiceConfig{ServerAddress: config.ServerAddress, Key: config.Key}, logger)
 
 	defer pollTicker.Stop()
 	defer reportTicker.Stop()

@@ -49,8 +49,10 @@ func main() {
 	router := chi.NewRouter()
 
 	router.Use(middleware.Logger(logger))
+	router.Use(middleware.CheckSignRequest(config.Key))
 	router.Use(middleware.DecompressRequest)
 	router.Use(middleware.CompressResponse)
+	router.Use(middleware.SignResponse(config.Key))
 	router.Use(chiMiddleware.Recoverer)
 
 	router.Get("/", controller.GetMetrics)

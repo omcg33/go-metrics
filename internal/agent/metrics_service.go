@@ -13,6 +13,11 @@ import (
 
 var _ Service = (*MetricsService)(nil)
 
+type MetricsServiceConfig struct {
+	ServerAddress string
+	Key           string
+}
+
 type MetricsService struct {
 	client *resty.Client
 	logger *logs.Logger
@@ -24,9 +29,9 @@ var delays = []time.Duration{
 	5 * time.Second,
 }
 
-func NewService(serverAddress string, logger *logs.Logger) *MetricsService {
-	if !strings.Contains(serverAddress, "://") {
-		serverAddress = "http://" + serverAddress
+func NewService(config MetricsServiceConfig, logger *logs.Logger) *MetricsService {
+	if !strings.Contains(config.ServerAddress, "://") {
+		config.ServerAddress = "http://" + config.ServerAddress
 	}
 
 	client := resty.New().
@@ -54,10 +59,11 @@ func NewService(serverAddress string, logger *logs.Logger) *MetricsService {
 		AddRetryHooks(func(resp *resty.Response, err error) {
 			logger.Info("Retrying request... \n")
 		}).
-		SetBaseURL(serverAddress).
+		SetBaseURL(config.ServerAddress).
 		SetRequestMiddlewares(
 			resty.MiddlewareRequestCreate,
 			gzipMiddleware,
+			signMiddleware(config.Key),
 		).
 		SetCloseConnection(true)
 
@@ -93,6 +99,7 @@ func (service *MetricsService) Report(report Report) {
 		return
 	}
 
+	service.logger.Info("Send metrics to server")
 	_, err := service.client.R().
 		SetBody(metrics).
 		SetHeader("Content-Type", "application/json").

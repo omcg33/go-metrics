@@ -20,6 +20,7 @@ func NewConfig(logger *logs.Logger) *Config {
 	cfg := &Config{}
 
 	flag.StringVar(&cfg.ServerAddress, "a", "localhost:8080", "Адрес сервера")
+	flag.StringVar(&cfg.Key, "k", "", "Ключ для подписи")
 	flag.IntVar(&cfg.StoreIntervalInt, "i", 300, "Интервал времени в секундах, по истечении которого текущие показания сервера сохраняются на диск")
 	flag.StringVar(&cfg.FileStoragePath, "f", "./temp.txt", "Путь до файла, куда сохраняются текущие значения")
 	flag.BoolVar(&cfg.Restore, "r", false, "Следует ли загружать ранее сохранённые значения из указанного файла при старте сервера?")

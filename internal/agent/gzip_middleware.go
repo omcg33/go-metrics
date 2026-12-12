@@ -23,13 +23,11 @@ func gzipMiddleware(client *resty.Client, r *resty.Request) error {
 		return nil
 	}
 
-	body, err := io.ReadAll(req.Body)
+	body, err := readBody(req)
 
 	if err != nil {
 		return err
 	}
-
-	req.Body.Close()
 
 	var buf bytes.Buffer
 
@@ -49,6 +47,12 @@ func gzipMiddleware(client *resty.Client, r *resty.Request) error {
 	}
 
 	compressed := buf.Bytes()
+
+	if req.GetBody != nil {
+		req.GetBody = func() (io.ReadCloser, error) {
+			return io.NopCloser(bytes.NewReader(compressed)), nil
+		}
+	}
 
 	req.Body = io.NopCloser(bytes.NewReader(compressed))
 	req.ContentLength = int64(len(compressed))
