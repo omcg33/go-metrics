@@ -48,6 +48,7 @@ func Logger(logger *logs.Logger) func(http.Handler) http.Handler {
 			uri := r.RequestURI
 			method := r.Method
 			contentEncoding := r.Header.Get("Content-Encoding")
+			hashSHA256 := r.Header.Get("HashSHA256")
 
 			responseData := &responseData{
 				status: http.StatusOK, // net/http ставит 200 сам, если WriteHeader не вызван
@@ -67,6 +68,7 @@ func Logger(logger *logs.Logger) func(http.Handler) http.Handler {
 				zap.String("uri", uri),
 				zap.String("method", method),
 				zap.String("content-encoding", contentEncoding),
+				zap.String("HashSHA256", hashSHA256),
 				zap.String("duration", duration.String()),
 				zap.String("status", strconv.Itoa(responseData.status)),
 				zap.String("size", strconv.Itoa(responseData.size)),

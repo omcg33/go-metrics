@@ -9,7 +9,7 @@ import (
 )
 
 func DecompressRequest(next http.Handler) http.Handler {
-	fn := func(w http.ResponseWriter, r *http.Request) {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		isGzipRequest := strings.Contains(r.Header.Get("Content-Encoding"), "gzip")
 
 		if !isGzipRequest {
@@ -36,7 +36,5 @@ func DecompressRequest(next http.Handler) http.Handler {
 		r.ContentLength = int64(len(body))
 
 		next.ServeHTTP(w, r)
-	}
-
-	return http.HandlerFunc(fn)
+	})
 }
