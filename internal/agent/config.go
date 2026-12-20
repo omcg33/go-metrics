@@ -13,7 +13,8 @@ func NewConfig(logger *logs.Logger) *Config {
 
 	flag.StringVar(&cfg.ServerAddress, "a", "localhost:8080", "Адрес сервера")
 	flag.IntVar(&cfg.ReportInterval, "r", 10, "Частота отправки метрик на сервер")
-	flag.IntVar(&cfg.PollInterval, "p", 2, "Частота опроса метрик из пакета ")
+	flag.IntVar(&cfg.PollInterval, "p", 2, "Частота опроса метрик из пакета")
+	flag.IntVar(&cfg.RateLimit, "l", 1, "Максимальное количество запросов на сервер")
 	flag.Parse()
 
 	err := env.Parse(cfg)

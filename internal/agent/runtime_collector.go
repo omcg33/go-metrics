@@ -1,10 +1,17 @@
 package agent
 
 import (
+	"context"
+	"fmt"
 	"math/rand"
 	"runtime"
+	"sync"
+	"sync/atomic"
 
 	logs "github.com/omcg33/go-metrics/internal/logger"
+	"github.com/shirou/gopsutil/v4/cpu"
+	"github.com/shirou/gopsutil/v4/mem"
+	"go.uber.org/zap"
 )
 
 var _ Collector = (*RuntimeCollector)(nil)
@@ -14,15 +21,22 @@ type CounterReader func() int64
 
 type RuntimeCollector struct {
 	logger         *logs.Logger
+	mu             sync.RWMutex
 	gaugeReaders   map[string]GaugeReader
 	counterReaders map[string]CounterReader
 	gauges         map[string]float64
 	counters       map[string]int64
+	isWorkerActive atomic.Bool
 }
 
 func NewRuntimeCollector(logger *logs.Logger) *RuntimeCollector {
+	c := &RuntimeCollector{
+		logger:   logger,
+		gauges:   make(map[string]float64),
+		counters: make(map[string]int64),
+	}
 
-	var gaugeReaders = map[string]GaugeReader{
+	c.gaugeReaders = map[string]GaugeReader{
 		"Alloc": func(ms runtime.MemStats) float64 {
 			return float64(ms.Alloc)
 		},
@@ -109,13 +123,6 @@ func NewRuntimeCollector(logger *logs.Logger) *RuntimeCollector {
 		},
 	}
 
-	c := &RuntimeCollector{
-		logger:       logger,
-		gaugeReaders: gaugeReaders,
-		gauges:       make(map[string]float64),
-		counters:     make(map[string]int64),
-	}
-
 	c.counterReaders = map[string]CounterReader{
 		"PollCount": func() int64 {
 			c.counters["PollCount"]++
@@ -126,13 +133,15 @@ func NewRuntimeCollector(logger *logs.Logger) *RuntimeCollector {
 	return c
 }
 
-func (c *RuntimeCollector) Collect() {
+func (c *RuntimeCollector) collectRuntimeMetrics() {
 	var m runtime.MemStats
 
 	runtime.ReadMemStats(&m)
 
 	c.logger.Info("Collecting metrics")
 
+	c.mu.Lock()
+	defer c.mu.Unlock()
 	for name, reader := range c.gaugeReaders {
 		c.gauges[name] = reader(m)
 	}
@@ -142,11 +151,55 @@ func (c *RuntimeCollector) Collect() {
 	}
 }
 
+func (c *RuntimeCollector) collectHostMetrics(ctx context.Context) {
+	defer c.isWorkerActive.Store(false)
+
+	vm, err := mem.VirtualMemoryWithContext(ctx)
+	if err != nil {
+		c.logger.Error("Failed to get virtual memory", zap.Error(err))
+	}
+
+	percent, err := cpu.PercentWithContext(ctx, 0, true)
+	if err != nil {
+		c.logger.Error("Failed to get CPU utilization", zap.Error(err))
+	}
+
+	if ctx.Err() != nil {
+		return
+	}
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+
+	if vm != nil {
+		c.gauges["TotalMemory"] = float64(vm.Total)
+		c.gauges["FreeMemory"] = float64(vm.Free)
+	}
+
+	for i, value := range percent {
+		c.gauges[fmt.Sprintf("CPUutilization%d", i+1)] = value
+	}
+}
+
+func (c *RuntimeCollector) Collect(ctx context.Context) {
+	c.collectRuntimeMetrics()
+
+	if !c.isWorkerActive.CompareAndSwap(false, true) {
+		return
+	}
+
+	go c.collectHostMetrics(ctx)
+}
+
 func (c *RuntimeCollector) Report() Report {
 	c.logger.Info("Report created")
 
-	return Report{
+	c.mu.RLock()
+	defer c.mu.RUnlock()
+	report := Report{
 		gauges:   c.gauges,
 		counters: c.counters,
 	}
+
+	return report
 }

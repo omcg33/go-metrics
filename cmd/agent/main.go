@@ -1,7 +1,9 @@
 package main
 
 import (
+	"context"
 	"log"
+	"sync"
 	"time"
 
 	"github.com/omcg33/go-metrics/internal/agent"
@@ -22,20 +24,34 @@ func main() {
 	pollTicker := time.NewTicker(time.Duration(config.PollInterval) * time.Second)
 	collector := agent.NewRuntimeCollector(logger)
 	service := agent.NewService(config.ServerAddress, logger)
+	rateLimit := config.RateLimit
+	ctx, cancel := context.WithCancel(context.Background())
+	reportChan := make(chan agent.Report, rateLimit)
 
+	defer cancel()
 	defer pollTicker.Stop()
 	defer reportTicker.Stop()
 	defer service.Close()
 
-	collector.Collect()
+	var wg sync.WaitGroup
+
+	collector.Collect(ctx)
+
+	for i := 0; i < rateLimit; i++ {
+		wg.Add(1)
+		go agent.RunWorker(ctx, &wg, reportChan, service, logger)
+	}
 
 	for {
 		select {
 		case <-pollTicker.C:
-			collector.Collect()
+			collector.Collect(ctx)
 		case <-reportTicker.C:
-			report := collector.Report()
-			service.Report(report)
+			reportChan <- collector.Report()
+		case <-ctx.Done():
+			close(reportChan)
+			wg.Wait()
+			return
 		}
 	}
 }
