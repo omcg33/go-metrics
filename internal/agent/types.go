@@ -1,5 +1,7 @@
 package agent
 
+import "context"
+
 type Service interface {
 	Report(Report) error
 }
@@ -10,7 +12,7 @@ type Report struct {
 }
 
 type Collector interface {
-	Collect()
+	Collect(ctx context.Context)
 	Report() Report
 }
 

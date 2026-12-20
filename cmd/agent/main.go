@@ -35,9 +35,9 @@ func main() {
 
 	var wg sync.WaitGroup
 
-	collector.Collect()
+	collector.Collect(ctx)
 
-	for i := 0; i < config.RateLimit; i++ {
+	for i := 0; i < rateLimit; i++ {
 		wg.Add(1)
 		go agent.RunWorker(ctx, &wg, reportChan, service, logger)
 	}
@@ -45,7 +45,7 @@ func main() {
 	for {
 		select {
 		case <-pollTicker.C:
-			collector.Collect()
+			collector.Collect(ctx)
 		case <-reportTicker.C:
 			reportChan <- collector.Report()
 		case <-ctx.Done():

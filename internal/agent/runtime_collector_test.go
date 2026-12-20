@@ -1,6 +1,7 @@
 package agent
 
 import (
+	"context"
 	"runtime"
 	"testing"
 
@@ -48,29 +49,33 @@ func TestNewRuntimeCollector_GaugeReaders(t *testing.T) {
 
 func TestRuntimeCollector_CollectIncrementsPollCount(t *testing.T) {
 	c := NewRuntimeCollector(logs.NewNop())
-	c.Collect()
-	c.Collect()
+	ctx := context.Background()
+	c.Collect(ctx)
+	c.Collect(ctx)
 
 	assert.Equal(t, int64(2), c.counters["PollCount"])
 }
 
 func TestRuntimeCollector_CollectRandomValue(t *testing.T) {
 	c := NewRuntimeCollector(logs.NewNop())
-	c.Collect()
+	ctx := context.Background()
+	c.Collect(ctx)
 
 	assert.True(t, c.gauges["RandomValue"] >= 0 && c.gauges["RandomValue"] < 1)
 }
 
 func TestRuntimeCollector_ReportGauges(t *testing.T) {
 	c := NewRuntimeCollector(logs.NewNop())
-	c.Collect()
+	ctx := context.Background()
+	c.Collect(ctx)
 
 	assert.Equal(t, c.gauges, c.Report().gauges)
 }
 
 func TestRuntimeCollector_ReportCounters(t *testing.T) {
 	c := NewRuntimeCollector(logs.NewNop())
-	c.Collect()
+	ctx := context.Background()
+	c.Collect(ctx)
 
 	assert.Equal(t, c.counters, c.Report().counters)
 }
