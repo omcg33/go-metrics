@@ -71,7 +71,7 @@ func (service *MetricsService) Close() error {
 	return service.client.Close()
 }
 
-func (service *MetricsService) Report(report Report) {
+func (service *MetricsService) Report(report Report) error {
 	metrics := make([]models.Metric, 0, len(report.gauges)+len(report.counters))
 
 	for name, value := range report.gauges {
@@ -90,7 +90,7 @@ func (service *MetricsService) Report(report Report) {
 	}
 
 	if len(metrics) == 0 {
-		return
+		return nil
 	}
 
 	_, err := service.client.R().
@@ -101,4 +101,6 @@ func (service *MetricsService) Report(report Report) {
 	if err != nil {
 		service.logger.Error("Failed send metrics POST to /updates", zap.Error(err))
 	}
+
+	return err
 }

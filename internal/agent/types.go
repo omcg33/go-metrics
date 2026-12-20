@@ -1,7 +1,7 @@
 package agent
 
 type Service interface {
-	Report(Report)
+	Report(Report) error
 }
 
 type Report struct {
@@ -18,4 +18,5 @@ type Config struct {
 	ServerAddress  string `env:"ADDRESS"`
 	ReportInterval int    `env:"REPORT_INTERVAL"`
 	PollInterval   int    `env:"POLL_INTERVAL"`
+	RateLimit      int    `env:"RATE_LIMIT"`
 }
