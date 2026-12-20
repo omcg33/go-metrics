@@ -52,7 +52,7 @@ func (controller *Controller) UpdateMetrics(res http.ResponseWriter, req *http.R
 	}
 
 	if len(errs) > 0 {
-		http.Error(res, errors.Join(errs...).Error(), http.StatusInternalServerError)
+		http.Error(res, errors.Join(errs...).Error(), http.StatusBadRequest)
 		return
 	}
 

@@ -18,7 +18,7 @@ func TestCreateOrUpdateMetric_ValidateStructError(t *testing.T) {
 func TestCreateOrUpdateMetric_ValidationErrorsAs(t *testing.T) {
 	rr := createOrUpdate(NewMockMetricsService(t), "gauge", "", "1.5")
 
-	assert.Equal(t, http.StatusNotFound, rr.Code)
+	assert.Equal(t, http.StatusBadRequest, rr.Code)
 }
 
 func TestCreateOrUpdateMetric_ParseFloatError(t *testing.T) {
