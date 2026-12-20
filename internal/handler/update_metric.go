@@ -19,7 +19,7 @@ func (controller *Controller) UpdateMetric(res http.ResponseWriter, req *http.Re
 	}
 
 	if metricName == "" {
-		http.Error(res, "metric name is required", http.StatusNotFound)
+		http.Error(res, "metric name is required", http.StatusBadRequest)
 		return
 	}
 
@@ -30,14 +30,22 @@ func (controller *Controller) UpdateMetric(res http.ResponseWriter, req *http.Re
 			http.Error(res, "invalid metric value", http.StatusBadRequest)
 			return
 		}
-		controller.service.CreateOrUpdateGauge(metricName, value)
+
+		if err := controller.service.CreateOrUpdateGauge(metricName, value); err != nil {
+			http.Error(res, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
 	case models.Counter:
 		value, err := strconv.ParseInt(metricValue, 10, 64)
 		if err != nil {
 			http.Error(res, "invalid metric value", http.StatusBadRequest)
 			return
 		}
-		controller.service.CreateOrUpdateCounter(metricName, value)
+		if err := controller.service.CreateOrUpdateCounter(metricName, value); err != nil {
+			http.Error(res, err.Error(), http.StatusInternalServerError)
+			return
+		}
 	default:
 		http.Error(res, "invalid metric type", http.StatusBadRequest)
 		return

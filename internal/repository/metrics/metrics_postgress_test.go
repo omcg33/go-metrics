@@ -12,14 +12,14 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestUpdateMetrics_RetriesRetriableThreeTimes(t *testing.T) {
+func TestUpdateMetrics_Retries(t *testing.T) {
 	retriable := &pgconn.PgError{Code: pgerrcode.ConnectionFailure}
-	dbMock := &beginFailConn{errs: []error{retriable, retriable, retriable}}
+	dbMock := &beginFailConn{errs: []error{retriable, retriable, retriable, retriable}}
 
 	err := newPgRepo(t, dbMock).UpdateMetrics(nil)
 
 	assert.ErrorIs(t, err, retriable)
-	assert.Equal(t, 3, dbMock.begins)
+	assert.Equal(t, 4, dbMock.begins)
 }
 
 func TestUpdateMetrics_SucceedsOnRetry(t *testing.T) {
@@ -59,9 +59,9 @@ type beginFailConn struct {
 }
 
 func (c *beginFailConn) Connect(context.Context) (driver.Conn, error) { return c, nil }
-func (c *beginFailConn) Driver() driver.Driver                         { return beginFailDriver{} }
-func (c *beginFailConn) Prepare(string) (driver.Stmt, error)           { return nil, driver.ErrBadConn }
-func (c *beginFailConn) Close() error                                  { return nil }
+func (c *beginFailConn) Driver() driver.Driver                        { return beginFailDriver{} }
+func (c *beginFailConn) Prepare(string) (driver.Stmt, error)          { return nil, driver.ErrBadConn }
+func (c *beginFailConn) Close() error                                 { return nil }
 func (c *beginFailConn) Begin() (driver.Tx, error) {
 	i := c.begins
 	c.begins++

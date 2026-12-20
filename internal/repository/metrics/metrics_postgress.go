@@ -3,6 +3,7 @@ package repository
 import (
 	"context"
 	"database/sql"
+	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	logs "github.com/omcg33/go-metrics/internal/logger"
@@ -45,25 +46,31 @@ func NewMetricsPostgressRepository(config MetricsPostgressRepositoryConfig, logg
 	return storage, nil
 }
 
-func (r *MetricsPostgressRepository) retry(op func() error) error {
+func (r *MetricsPostgressRepository) retry[T any](op func() (T, error)) (T, error) {
 	const maxRetries = 3
-	var lastError error
-	for attempt := 0; attempt < maxRetries; attempt++ {
-		err := op()
+	var zero T
+
+	for attempt := 0; attempt <= maxRetries; attempt++ {
+		res, err := op()
 		if err == nil {
-			return nil
+			return res, nil
 		}
-		lastError = err
-		if r.classifier.Classify(err) == NonRetriable {
-			r.logger.Error("Непредвиденная ошибка: %v\n", zap.Error(err))
-			return err
+
+		if r.classifier.Classify(err) == NonRetriable || attempt == maxRetries {
+			r.logger.Error("Непредвиденная ошибка: \n", zap.Error(err))
+			return zero, err
 		}
+
+		time.Sleep(1 * time.Second)
 	}
-	return lastError
+
+	return zero, nil
 }
 
 func (r *MetricsPostgressRepository) UpdateMetrics(metrics []models.Metric) error {
-	return r.retry(func() error { return r.updateMetrics(metrics) })
+	_, err := r.retry(func() (struct{}, error) { return struct{}{}, r.updateMetrics(metrics) })
+
+	return err
 }
 func (r *MetricsPostgressRepository) updateMetrics(metrics []models.Metric) error {
 	tx, err := r.db.Begin()
@@ -96,7 +103,8 @@ func (r *MetricsPostgressRepository) updateMetrics(metrics []models.Metric) erro
 }
 
 func (r *MetricsPostgressRepository) UpdateGauge(name string, value float64) error {
-	return r.retry(func() error { return r.updateGauge(name, value) })
+	_, err := r.retry(func() (struct{}, error) { return struct{}{}, r.updateGauge(name, value) })
+	return err
 }
 func (r *MetricsPostgressRepository) updateGauge(name string, value float64) error {
 	_, err := r.db.Exec(`
@@ -111,7 +119,8 @@ func (r *MetricsPostgressRepository) updateGauge(name string, value float64) err
 }
 
 func (r *MetricsPostgressRepository) UpdateCounter(name string, value int64) error {
-	return r.retry(func() error { return r.updateCounter(name, value) })
+	_, err := r.retry(func() (struct{}, error) { return struct{}{}, r.updateCounter(name, value) })
+	return err
 }
 func (r *MetricsPostgressRepository) updateCounter(name string, value int64) error {
 	_, err := r.db.Exec(`
@@ -126,6 +135,9 @@ func (r *MetricsPostgressRepository) updateCounter(name string, value int64) err
 }
 
 func (r *MetricsPostgressRepository) Gauges() (map[string]float64, error) {
+	return r.retry(func() (map[string]float64, error) { return r.gauges() })
+}
+func (r *MetricsPostgressRepository) gauges() (map[string]float64, error) {
 	rows, err := r.db.Query("SELECT id, value FROM metrics WHERE mtype = $1", models.Gauge)
 
 	if err != nil {
@@ -153,7 +165,11 @@ func (r *MetricsPostgressRepository) Gauges() (map[string]float64, error) {
 
 	return metrics, nil
 }
+
 func (r *MetricsPostgressRepository) Counters() (map[string]int64, error) {
+	return r.retry(func() (map[string]int64, error) { return r.counters() })
+}
+func (r *MetricsPostgressRepository) counters() (map[string]int64, error) {
 	rows, err := r.db.Query("SELECT id, delta FROM metrics WHERE mtype = $1", models.Counter)
 
 	if err != nil {
